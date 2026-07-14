@@ -34,3 +34,38 @@ More information, benefits and details to each service can be found in the [Wiki
 Anyone interested in supporting, contributing or giving feedback join us in our [discord channel](https://discord.gg/8c9jwUQ)
 
 We have also included a section about contribution in out Wiki, which can be found [here](https://github.com/SecuritySilverbacks/SAP-AttackSurfaceDiscovery/wiki#how-to-contribute)
+
+## Getting Started
+
+Clone this repository **with submodules** (recommended):
+
+```bash
+git clone --recurse-submodules https://github.com/SecuritySilverbacks/SAP-AttackSurfaceDiscovery.git
+cd SAP-AttackSurfaceDiscovery
+```
+
+If you already cloned without submodules:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Exploit Database (`expdb/`)
+
+This project includes [RndU53r/expdb](https://github.com/RndU53r/expdb) as a **git submodule** at `expdb/`. It is a combined mirror of the official [Exploit-DB](https://www.exploit-db.com/) repositories plus supplemental CVE PoC collections under `external/`.
+
+Use it to correlate discovered SAP services with known exploits and CVE-related PoCs — for example, with the bundled [SearchSploit](https://www.exploit-db.com/searchsploit) utility:
+
+```bash
+./expdb/searchsploit sap
+./expdb/searchsploit --cve 2025-XXXX
+```
+
+> [!NOTE]
+> The `expdb/` submodule is large (multi-GB). It is **not** copied into the container image by default. Initialize it locally when you need exploit intelligence alongside scan results.
+
+To update the submodule to the latest upstream:
+
+```bash
+git submodule update --remote expdb
+```
