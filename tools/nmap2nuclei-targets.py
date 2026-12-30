@@ -59,44 +59,37 @@ def main():
     if options.VERBOSE:
         print("[*] Targets:")
     data = json.loads(read_nmap_result(options.IN_FILE))
+    # xmltodict returns a dict for a single <host> element and a list for several,
+    # independent of the @total counter (which also counts hosts that were down).
+    # A scan where no host was up has no "host" key at all.
+    hosts = data["nmaprun"].get("host", [])
+    if type(hosts) == dict:
+        hosts = [hosts]
     with open(options.OUT_FILE, "w") as file:
-        # only if single host
-        if data["nmaprun"]["runstats"]["hosts"].get("@total") == "1":
-            target = eval_entry(data["nmaprun"]["host"])
-            if type(data["nmaprun"]["host"]["ports"]["port"]) == list:
-                for port in data["nmaprun"]["host"]["ports"]["port"]:
+        for item in hosts:
+            target = eval_entry(item)
+            ports = item.get("ports")
+            port_entry = ports.get("port") if type(ports) == dict else None
+            if port_entry == None:
+                # host was up but none of the scanned ports were open,
+                # so <ports> only holds an <extraports> summary
+                if options.VERBOSE:
+                    print(f'{target}: no open ports, skipped')
+                continue
+            if type(port_entry) == list:
+                for port in port_entry:
                     if options.VERBOSE:
                         print(f'{target}:{port.get("@portid")}')
                     file.writelines(f'{target}:{port.get("@portid")}\n')
-            elif type(data["nmaprun"]["host"]["ports"]["port"]) == dict:
+            elif type(port_entry) == dict:
                 if options.VERBOSE:
-                    print(f'{target}:{data["nmaprun"]["host"]["ports"]["port"]["@portid"]}')
-                file.writelines(f'{target}:{data["nmaprun"]["host"]["ports"]["port"]["@portid"]}\n')
+                    print(f'{target}:{port_entry["@portid"]}')
+                file.writelines(f'{target}:{port_entry["@portid"]}\n')
             else:
                 print(target, ": Port object type exception: list or dict expected. Recieved:",
-                      type(data["nmaprun"]["host"]["ports"]["port"]))
-                print(data["nmaprun"]["host"]["ports"])
+                      type(port_entry))
+                print(ports)
                 sys.exit()
-
-
-        # only if multiple hosts
-        else:
-            for item in data["nmaprun"]["host"]:
-                target = eval_entry(item)
-                if type(item["ports"]["port"]) == list:
-                    for port in item["ports"]["port"]:
-                        if options.VERBOSE:
-                            print(f'{target}:{port.get("@portid")}')
-                        file.writelines(f'{target}:{port.get("@portid")}\n')
-                elif type(item["ports"]["port"]) == dict:
-                    if options.VERBOSE:
-                        print(f'{target}:{item["ports"]["port"]["@portid"]}')
-                    file.writelines(f'{target}:{item["ports"]["port"]["@portid"]}\n')
-                else:
-                    print(target, ": Port object type exception: list or dict expected. Recieved:",
-                          type(item["ports"]["port"]))
-                    print(item["ports"])
-                    sys.exit()
 
     print(f"[*] Targets written to {os.path.abspath(options.OUT_FILE)}")
     print("[*] Done")
